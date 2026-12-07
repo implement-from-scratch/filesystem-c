@@ -21,7 +21,11 @@ static void check_clean(void)
 static uint32_t create(const char *path, uint16_t type)
 {
     uint32_t ino;
-    CHECK(fs_create(&g_fs, path, type, &ino) == 0);
+    int rc = fs_create(&g_fs, path, type, &ino);
+    if (rc != 0) {
+        fprintf(stderr, "creating %s: %s\n", path, strerror(-rc));
+    }
+    CHECK(rc == 0);
     return ino;
 }
 
