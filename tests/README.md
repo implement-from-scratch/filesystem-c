@@ -1,14 +1,9 @@
 # Tests
 
-- `test_*.c`: unit tests. Each file is a standalone program linked against
-  everything in `src/` except `main.c`. Use `assert`, and test error paths as
-  well as the normal case.
-- `integration.sh`: runs the built program and checks its output. It takes
-  the program path and, optionally, a command to run it under (for example
-  valgrind, which `make valgrind` passes).
+- `test_fs.c`: unit tests of the whole API on a 2 MiB image, with `fsck` after every step.
+- `integration.py` (run by `integration.sh`): 400 random operations through the `minifs` command, checked against a model in Python, then renames, links, big and sparse files, a full disk, and deliberate damage.
 
 ```bash
-make test                 # all unit tests
-make test-one T=example   # only tests/test_example.c
-make integration-test     # tests/integration.sh
+make test               # unit tests
+make integration-test   # the integration tests
 ```
