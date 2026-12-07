@@ -246,6 +246,7 @@ int fs_create(fs_t *fs, const char *path, uint16_t type, uint32_t *out)
     if ((rc = dir_lookup(fs, dir, name, len, &existing)) != -ENOENT) {
         return rc == 0 ? -EEXIST : rc;
     }
+    rc = 0; /* not found is what we wanted */
     int64_t ino = inode_alloc(fs, type);
     if (ino < 0) {
         return (int)ino;
