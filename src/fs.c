@@ -37,14 +37,20 @@ int fs_mkfs(const char *path, uint32_t blocks, uint32_t inodes)
     if (rc == 0 && ftruncate(fs.fd, (off_t)blocks * BLOCK_SIZE) != 0) {
         rc = -errno;
     }
-    /* Mark the metadata blocks and inode 0 in use, by allocating them:
-     * the bitmaps hand out the lowest free numbers first. */
-    sb->free_blocks = blocks;
-    sb->free_inodes = inodes;
-    for (uint32_t b = 0; rc == 0 && b < sb->data_start; b++) {
-        int64_t got = block_alloc(&fs);
-        rc = got == (int64_t)b ? 0 : -EIO;
+    /* Mark the metadata blocks in use. (Not through block_alloc, which
+     * zeroes each block it hands out: one of them is the bitmap itself.) */
+    uint8_t bits[BLOCK_SIZE];
+    for (uint32_t bb = 0; rc == 0 && sb->block_bitmap + bb < sb->inode_bitmap; bb++) {
+        memset(bits, 0, sizeof(bits));
+        for (uint32_t n = bb * BLOCK_SIZE * 8; n < sb->data_start && n < (bb + 1) * BLOCK_SIZE * 8;
+             n++) {
+            uint32_t bit = n % (BLOCK_SIZE * 8);
+            bits[bit / 8] |= (uint8_t)(1u << (bit % 8));
+        }
+        rc = disk_write(&fs, sb->block_bitmap + bb, bits);
     }
+    sb->free_blocks = blocks - sb->data_start;
+    sb->free_inodes = inodes;
     if (rc == 0) {
         rc = inode_number_alloc(&fs) == 0 ? 0 : -EIO; /* inode 0 means "none" */
     }
